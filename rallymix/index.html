@@ -24,6 +24,7 @@ body { margin: 0; font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", 
 main { max-width: 640px; margin: 0 auto; padding: 16px 14px 40px; }
 header h1 { font-size: 24px; margin: 6px 0 2px; }
 .sub { color: var(--muted); font-size: 14px; }
+.sport { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; color: var(--accent, currentColor); }
 .note { color: var(--muted); font-size: 13px; margin: 10px 2px; }
 .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px;
         background: var(--accent-soft); color: var(--accent); vertical-align: middle; margin-left: 6px; }
@@ -299,7 +300,15 @@ const T = {
         f: { americano: 'Americano', mixedAmericano: 'Americano mikst', teamAmericano: 'Americano drużynowe', mexicano: 'Mexicano',
              kingOfTheCourt: 'Król kortu', singlesRoundRobin: 'Singiel każdy z każdym' } },
 };
-const SPORT = { padel: '🎾', pickleball: '🥒', tennis: '🎾', badminton: '🏸', tableTennis: '🏓', other: '🏆' };
+// Same line icons as the app (rallymix/assets/sports).
+const SPORT = {
+  padel: '<svg class="sport" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(45 12 12)"><ellipse cx="12" cy="8.2" rx="5.4" ry="6.2"/><path d="M12 14.4V21.2" stroke-width="2.6"/><g fill="currentColor" stroke="none"><circle cx="12" cy="8.2" r="1"/><circle cx="9.6" cy="6" r="1"/><circle cx="14.4" cy="6" r="1"/><circle cx="9.6" cy="10.4" r="1"/><circle cx="14.4" cy="10.4" r="1"/></g></g></svg>',
+  pickleball: '<svg class="sport" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><g fill="currentColor" stroke="none"><circle cx="12" cy="12" r="1.45"/><circle cx="12" cy="6.6" r="1.3"/><circle cx="17.1" cy="10.3" r="1.3"/><circle cx="15.2" cy="16.4" r="1.3"/><circle cx="8.8" cy="16.4" r="1.3"/><circle cx="6.9" cy="10.3" r="1.3"/></g></svg>',
+  tennis: '<svg class="sport" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M6.4 5Q11 12 6.4 19"/><path d="M17.6 5Q13 12 17.6 19"/></svg>',
+  badminton: '<svg class="sport" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15.5L5 3.2Q12 1.8 19 3.2L15 15.5"/><path d="M11 15.5L10.2 2.6M13 15.5L13.8 2.6"/><path d="M6.6 9.5H17.4"/><path d="M8.6 15.5H15.4V16.6A3.4 3.4 0 0 1 8.6 16.6Z" fill="currentColor"/></svg>',
+  tableTennis: '<svg class="sport" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><g transform="rotate(45 12 12)"><circle cx="12" cy="8" r="6.2" fill="currentColor" stroke="none"/><path d="M12 13V20.6" stroke-width="2.8"/></g><circle cx="5.2" cy="5.6" r="2.1" fill="currentColor" stroke="none"/></svg>',
+  other: '<svg class="sport" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5H17V9A5 5 0 0 1 7 9Z"/><path d="M7 5.5H4.2V7A3.6 3.6 0 0 0 7.6 10.6M17 5.5H19.8V7A3.6 3.6 0 0 1 16.4 10.6"/><path d="M12 14V17.5M8.5 20.5H15.5M9.5 17.5H14.5V20.5"/></svg>',
+};
 
 const lang = (() => {
   for (const l of navigator.languages || [navigator.language || 'en']) {
@@ -361,7 +370,7 @@ function render() {
   const time = at.toLocaleString(lang, { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' });
   const status = d.fin ? t.finished : fmt(t.roundOf, { x: Math.min(doneCount + 1, total), y: total });
 
-  let h = `<header><div class="sub">${SPORT[d.s] || '🏆'} ${esc(t.f[d.f] || d.f)}</div>
+  let h = `<header><div class="sub">${SPORT[d.s] || SPORT.other}${esc(t.f[d.f] || d.f)}</div>
     <h1>${esc(d.n)}</h1><div class="sub">${esc(status)} · ${esc(fmt(t.updated, { t: time }))}</div></header>`;
 
   // Who am I?
