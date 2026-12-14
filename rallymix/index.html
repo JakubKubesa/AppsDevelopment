@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0E9F6E">
+<meta name="robots" content="noindex">
+<title>RallyMix</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root {
+  --bg: #f4f7f5; --card: #fff; --text: #14201b; --muted: #5d6b65; --line: #e2e8e5;
+  --accent: #0E9F6E; --accent-soft: #d9f3e8; --me: #fff4cc; --me-line: #e0a800;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f1513; --card: #18211d; --text: #e7eeea; --muted: #9aa8a2; --line: #2a3530;
+          --accent: #3cc996; --accent-soft: #173a2d; --me: #3a3214; --me-line: #e0b02a; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+       background: var(--bg); color: var(--text); padding-bottom: env(safe-area-inset-bottom); }
+main { max-width: 640px; margin: 0 auto; padding: 16px 14px 40px; }
+header h1 { font-size: 24px; margin: 6px 0 2px; }
+.sub { color: var(--muted); font-size: 14px; }
+.note { color: var(--muted); font-size: 13px; margin: 10px 2px; }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px;
+        background: var(--accent-soft); color: var(--accent); vertical-align: middle; margin-left: 6px; }
+.pill.done { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
+.card.now { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.card h2 { font-size: 16px; margin: 0 0 6px; display: flex; align-items: center; justify-content: space-between; }
+.match { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.match:first-of-type { border-top: 0; }
+.match .court { grid-column: 1 / 3; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.match .score { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+.match .score.empty { color: var(--muted); font-weight: 400; }
+.match.mine { background: var(--me); margin: 0 -14px; padding: 8px 14px; border-left: 4px solid var(--me-line); }
+.win { font-weight: 700; }
+.byes { font-size: 14px; color: var(--muted); padding-top: 8px; border-top: 1px dashed var(--line); }
+.me-name { background: var(--me); border-radius: 4px; padding: 0 3px; font-weight: 700; color: var(--text); }
+.tabs { display: flex; gap: 6px; margin: 14px 0 4px; position: sticky; top: 0; background: var(--bg); padding: 8px 0; z-index: 2; }
+.tabs button { flex: 1; font: inherit; font-weight: 600; padding: 9px; border-radius: 10px; border: 1px solid var(--line);
+               background: var(--card); color: var(--text); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+select { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card);
+         color: var(--text); width: 100%; }
+label.find { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 4px; }
+.next { margin-top: 10px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--line); }
+th { font-size: 12px; color: var(--muted); font-weight: 600; }
+th:nth-child(2), td:nth-child(2) { text-align: left; }
+td:first-child, th:first-child { text-align: center; width: 34px; }
+tr.mine td { background: var(--me); }
+tr.left td { color: var(--muted); }
+.winner { text-align: center; font-size: 18px; font-weight: 700; padding: 16px; }
+a { color: var(--accent); }
+footer { text-align: center; margin-top: 28px; font-size: 14px; color: var(--muted); }
+footer a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.hero { text-align: center; padding: 40px 10px; }
+.hero img { width: 96px; height: 96px; border-radius: 22px; }
+.hero p { color: var(--muted); }
+.btn { display: inline-block; margin: 6px; padding: 12px 18px; border-radius: 12px; background: var(--accent); color: #fff;
+       font-weight: 600; text-decoration: none; }
+.btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main id="app"><p class="note" id="loading">…</p></main>
+<script>
+'use strict';
+// Store links: fill in once the app is live (App Store ID from App Store Connect).
+const APP_STORE_URL = '';
+const PLAY_STORE_URL = '';
+
+const T = {
+  en: { round: 'Round {n}', roundOf: 'Round {x} of {y}', now: 'Now', done: 'Done', next: 'Next', rounds: 'Rounds',
+        standings: 'Standings', sitting: 'Sitting out', updated: 'Snapshot from {t}',
+        refresh: 'Scores change during play. Scan the organizer’s QR code again to see the latest results.',
+        find: 'Find yourself', everyone: 'Show everyone', yourNext: 'Your next match: {r}, {c}',
+        youSit: 'You sit out: {r}.', youDone: 'You have no more matches in this snapshot.', finished: 'Finished',
+        winner: 'Winner', P: 'P', W: 'W', D: '+/-', Pts: 'Pts', left: 'left',
+        olderHidden: 'Earlier rounds are not included in this code. Their results are in the standings.',
+        laterHidden: 'Later rounds are not included in this code.',
+        dynamic: 'The next round is drawn when all scores are in.',
+        broken: 'This link is incomplete. Ask the organizer to share it again.',
+        oldBrowser: 'Your browser cannot open this link. Please update it or try another browser.',
+        madeWith: 'Made with RallyMix', tagline: 'Free app for fair Americano, Mexicano and round robin schedules.',
+        heroBody: 'Fair Americano, Mexicano and round robin schedules for padel, pickleball and tennis. No sign-up.',
+        appStore: 'Download on the App Store', playStore: 'Get it on Google Play', soon: 'Coming soon to the App Store and Google Play.',
+        privacy: 'Privacy', support: 'Support',
+        f: { americano: 'Americano', mixedAmericano: 'Mixed Americano', teamAmericano: 'Team Americano', mexicano: 'Mexicano',
+             kingOfTheCourt: 'King of the Court', singlesRoundRobin: 'Singles round robin' } },
+  cs: { round: '{n}. kolo', roundOf: 'Kolo {x} z {y}', now: 'Teď', done: 'Hotovo', next: 'Další', rounds: 'Kola',
+        standings: 'Pořadí', sitting: 'Pauza', updated: 'Stav z {t}',
+        refresh: 'Výsledky se během hry mění. Pro aktuální stav znovu naskenuj QR kód od organizátora.',
+        find: 'Najdi se', everyone: 'Zobrazit všechny', yourNext: 'Tvůj další zápas: {r}, {c}',
+        youSit: 'Máš pauzu: {r}.', youDone: 'V tomto stavu už nemáš žádný zápas.', finished: 'Dohráno',
+        winner: 'Vítěz', P: 'Z', W: 'V', D: '+/-', Pts: 'Body', left: 'odešel',
+        olderHidden: 'Starší kola v tomto kódu nejsou. Jejich výsledky jsou započtené v pořadí.',
+        laterHidden: 'Pozdější kola v tomto kódu nejsou.',
+        dynamic: 'Další kolo se vylosuje, až budou zapsané všechny výsledky.',
+        broken: 'Odkaz je neúplný. Požádej organizátora, ať ho pošle znovu.',
+        oldBrowser: 'Tvůj prohlížeč tento odkaz neotevře. Aktualizuj ho nebo zkus jiný.',
+        madeWith: 'Vytvořeno v RallyMix', tagline: 'Aplikace zdarma pro férové americano, mexicano a turnaje každý s každým.',
+        heroBody: 'Férové rozpisy americana, mexicana a turnajů každý s každým pro padel, pickleball a tenis. Bez registrace.',
+        appStore: 'Stáhnout v App Storu', playStore: 'Stáhnout na Google Play', soon: 'Brzy v App Storu a na Google Play.',
+        privacy: 'Soukromí', support: 'Podpora',
+        f: { americano: 'Americano', mixedAmericano: 'Mixed americano', teamAmericano: 'Týmové americano', mexicano: 'Mexicano',
+             kingOfTheCourt: 'Král kurtu', singlesRoundRobin: 'Dvouhry každý s každým' } },
+  es: { round: 'Ronda {n}', roundOf: 'Ronda {x} de {y}', now: 'Ahora', done: 'Jugada', next: 'Siguiente', rounds: 'Rondas',
+        standings: 'Clasificación', sitting: 'Descansan', updated: 'Estado de las {t}',
+        refresh: 'Los resultados cambian durante el juego. Vuelve a escanear el QR del organizador para verlos al día.',
+        find: 'Búscate', everyone: 'Mostrar a todos', yourNext: 'Tu próximo partido: {r}, {c}',
+        youSit: 'Descansas: {r}.', youDone: 'No tienes más partidos en este estado.', finished: 'Terminado',
+        winner: 'Ganador', P: 'PJ', W: 'G', D: '+/-', Pts: 'Pts', left: 'se fue',
+        olderHidden: 'Las rondas anteriores no están en este código. Sus resultados cuentan en la clasificación.',
+        laterHidden: 'Las rondas posteriores no están en este código.',
+        dynamic: 'La siguiente ronda se sortea cuando estén todos los resultados.',
+        broken: 'El enlace está incompleto. Pide al organizador que lo comparta de nuevo.',
+        oldBrowser: 'Tu navegador no puede abrir este enlace. Actualízalo o prueba otro.',
+        madeWith: 'Hecho con RallyMix', tagline: 'App gratis para Americanos, Mexicanos y liguillas justos.',
+        heroBody: 'Cuadros justos de Americano, Mexicano y liguilla para pádel, pickleball y tenis. Sin registro.',
+        appStore: 'Descargar en App Store', playStore: 'Disponible en Google Play', soon: 'Pronto en App Store y Google Play.',
+        privacy: 'Privacidad', support: 'Soporte',
+        f: { americano: 'Americano', mixedAmericano: 'Americano mixto', teamAmericano: 'Americano por parejas', mexicano: 'Mexicano',
+             kingOfTheCourt: 'Rey de la pista', singlesRoundRobin: 'Liguilla individual' } },
+  de: { round: 'Runde {n}', roundOf: 'Runde {x} von {y}', now: 'Jetzt', done: 'Gespielt', next: 'Als Nächstes', rounds: 'Runden',
+        standings: 'Tabelle', sitting: 'Pause', updated: 'Stand {t}',
+        refresh: 'Ergebnisse ändern sich während des Spiels. Scanne den QR-Code des Veranstalters erneut für den neuesten Stand.',
+        find: 'Finde dich', everyone: 'Alle anzeigen', yourNext: 'Dein nächstes Spiel: {r}, {c}',
+        youSit: 'Du hast Pause: {r}.', youDone: 'In diesem Stand hast du keine Spiele mehr.', finished: 'Beendet',
+        winner: 'Sieger', P: 'Sp', W: 'S', D: '+/-', Pts: 'Pkt', left: 'gegangen',
+        olderHidden: 'Frühere Runden sind nicht in diesem Code. Ihre Ergebnisse zählen in der Tabelle.',
+        laterHidden: 'Spätere Runden sind nicht in diesem Code.',
+        dynamic: 'Die nächste Runde wird ausgelost, sobald alle Ergebnisse eingetragen sind.',
+        broken: 'Dieser Link ist unvollständig. Bitte den Veranstalter, ihn erneut zu teilen.',
+        oldBrowser: 'Dein Browser kann diesen Link nicht öffnen. Bitte aktualisiere ihn oder nutze einen anderen.',
+        madeWith: 'Erstellt mit RallyMix', tagline: 'Kostenlose App für faire Americano-, Mexicano- und Jeder-gegen-jeden-Turniere.',
+        heroBody: 'Faire Spielpläne für Americano, Mexicano und Jeder gegen jeden: Padel, Pickleball und Tennis. Ohne Anmeldung.',
+        appStore: 'Laden im App Store', playStore: 'Jetzt bei Google Play', soon: 'Bald im App Store und bei Google Play.',
+        privacy: 'Datenschutz', support: 'Support',
+        f: { americano: 'Americano', mixedAmericano: 'Mixed Americano', teamAmericano: 'Team-Americano', mexicano: 'Mexicano',
+             kingOfTheCourt: 'King of the Court', singlesRoundRobin: 'Einzel jeder gegen jeden' } },
+  fr: { round: 'Tour {n}', roundOf: 'Tour {x} sur {y}', now: 'En cours', done: 'Joué', next: 'À venir', rounds: 'Tours',
+        standings: 'Classement', sitting: 'Au repos', updated: 'État à {t}',
+        refresh: 'Les scores changent pendant le jeu. Scanne à nouveau le QR code de l’organisateur pour voir les derniers résultats.',
+        find: 'Trouve-toi', everyone: 'Afficher tout le monde', yourNext: 'Ton prochain match : {r}, {c}',
+        youSit: 'Tu es au repos : {r}.', youDone: 'Tu n’as plus de match dans cet état.', finished: 'Terminé',
+        winner: 'Vainqueur', P: 'J', W: 'V', D: '+/-', Pts: 'Pts', left: 'parti',
+        olderHidden: 'Les tours précédents ne sont pas dans ce code. Leurs résultats comptent dans le classement.',
+        laterHidden: 'Les tours suivants ne sont pas dans ce code.',
+        dynamic: 'Le tour suivant est tiré quand tous les scores sont saisis.',
+        broken: 'Ce lien est incomplet. Demande à l’organisateur de le partager à nouveau.',
+        oldBrowser: 'Ton navigateur ne peut pas ouvrir ce lien. Mets-le à jour ou essaie un autre navigateur.',
+        madeWith: 'Créé avec RallyMix', tagline: 'Appli gratuite pour des Americano, Mexicano et round robin équitables.',
+        heroBody: 'Des plannings équitables d’Americano, Mexicano et round robin pour le padel, le pickleball et le tennis. Sans inscription.',
+        appStore: 'Télécharger dans l’App Store', playStore: 'Disponible sur Google Play', soon: 'Bientôt sur l’App Store et Google Play.',
+        privacy: 'Confidentialité', support: 'Assistance',
+        f: { americano: 'Americano', mixedAmericano: 'Americano mixte', teamAmericano: 'Americano par équipes', mexicano: 'Mexicano',
+             kingOfTheCourt: 'Roi du terrain', singlesRoundRobin: 'Simple en round robin' } },
+  it: { round: 'Turno {n}', roundOf: 'Turno {x} di {y}', now: 'Ora', done: 'Giocato', next: 'Prossimo', rounds: 'Turni',
+        standings: 'Classifica', sitting: 'A riposo', updated: 'Situazione delle {t}',
+        refresh: 'I punteggi cambiano durante il gioco. Scansiona di nuovo il QR dell’organizzatore per i risultati aggiornati.',
+        find: 'Trovati', everyone: 'Mostra tutti', yourNext: 'La tua prossima partita: {r}, {c}',
+        youSit: 'Sei a riposo: {r}.', youDone: 'Non hai altre partite in questa situazione.', finished: 'Concluso',
+        winner: 'Vincitore', P: 'G', W: 'V', D: '+/-', Pts: 'Pt', left: 'uscito',
+        olderHidden: 'I turni precedenti non sono in questo codice. I loro risultati sono nella classifica.',
+        laterHidden: 'I turni successivi non sono in questo codice.',
+        dynamic: 'Il prossimo turno viene sorteggiato quando tutti i punteggi sono inseriti.',
+        broken: 'Questo link è incompleto. Chiedi all’organizzatore di condividerlo di nuovo.',
+        oldBrowser: 'Il tuo browser non può aprire questo link. Aggiornalo o prova un altro browser.',
+        madeWith: 'Creato con RallyMix', tagline: 'App gratuita per Americano, Mexicano e gironi all’italiana equi.',
+        heroBody: 'Tabelloni equi di Americano, Mexicano e girone all’italiana per padel, pickleball e tennis. Senza registrazione.',
+        appStore: 'Scarica su App Store', playStore: 'Disponibile su Google Play', soon: 'Presto su App Store e Google Play.',
+        privacy: 'Privacy', support: 'Assistenza',
+        f: { americano: 'Americano', mixedAmericano: 'Americano misto', teamAmericano: 'Americano a coppie', mexicano: 'Mexicano',
+             kingOfTheCourt: 'Re del campo', singlesRoundRobin: 'Singolare all’italiana' } },
+  pt: { round: 'Ronda {n}', roundOf: 'Ronda {x} de {y}', now: 'Agora', done: 'Jogada', next: 'Seguinte', rounds: 'Rondas',
+        standings: 'Classificação', sitting: 'Descansam', updated: 'Estado às {t}',
+        refresh: 'Os resultados mudam durante o jogo. Lê de novo o QR do organizador para ver os mais recentes.',
+        find: 'Encontra-te', everyone: 'Mostrar todos', yourNext: 'O teu próximo jogo: {r}, {c}',
+        youSit: 'Descansas: {r}.', youDone: 'Já não tens jogos neste estado.', finished: 'Terminado',
+        winner: 'Vencedor', P: 'J', W: 'V', D: '+/-', Pts: 'Pts', left: 'saiu',
+        olderHidden: 'As rondas anteriores não estão neste código. Os resultados contam na classificação.',
+        laterHidden: 'As rondas seguintes não estão neste código.',
+        dynamic: 'A próxima ronda é sorteada quando todos os resultados estiverem lançados.',
+        broken: 'Este link está incompleto. Pede ao organizador para o partilhar de novo.',
+        oldBrowser: 'O teu navegador não consegue abrir este link. Atualiza-o ou experimenta outro.',
+        madeWith: 'Feito com RallyMix', tagline: 'App grátis para Americanos, Mexicanos e round robins justos.',
+        heroBody: 'Quadros justos de Americano, Mexicano e round robin para padel, pickleball e ténis. Sem registo.',
+        appStore: 'Descarregar na App Store', playStore: 'Disponível no Google Play', soon: 'Em breve na App Store e no Google Play.',
+        privacy: 'Privacidade', support: 'Suporte',
+        f: { americano: 'Americano', mixedAmericano: 'Americano misto', teamAmericano: 'Americano por equipas', mexicano: 'Mexicano',
+             kingOfTheCourt: 'Rei do campo', singlesRoundRobin: 'Singulares todos contra todos' } },
+  nl: { round: 'Ronde {n}', roundOf: 'Ronde {x} van {y}', now: 'Nu', done: 'Gespeeld', next: 'Volgende', rounds: 'Rondes',
+        standings: 'Stand', sitting: 'Rust', updated: 'Stand van {t}',
+        refresh: 'Scores veranderen tijdens het spel. Scan de QR-code van de organisator opnieuw voor de laatste uitslagen.',
+        find: 'Zoek jezelf', everyone: 'Iedereen tonen', yourNext: 'Je volgende wedstrijd: {r}, {c}',
+        youSit: 'Je hebt rust: {r}.', youDone: 'Je hebt geen wedstrijden meer in deze stand.', finished: 'Afgelopen',
+        winner: 'Winnaar', P: 'G', W: 'W', D: '+/-', Pts: 'Ptn', left: 'vertrokken',
+        olderHidden: 'Eerdere rondes staan niet in deze code. Hun uitslagen tellen mee in de stand.',
+        laterHidden: 'Latere rondes staan niet in deze code.',
+        dynamic: 'De volgende ronde wordt geloot zodra alle scores binnen zijn.',
+        broken: 'Deze link is onvolledig. Vraag de organisator om hem opnieuw te delen.',
+        oldBrowser: 'Je browser kan deze link niet openen. Werk hem bij of probeer een andere browser.',
+        madeWith: 'Gemaakt met RallyMix', tagline: 'Gratis app voor eerlijke Americano-, Mexicano- en round-robinschema’s.',
+        heroBody: 'Eerlijke Americano-, Mexicano- en round-robinschema’s voor padel, pickleball en tennis. Zonder account.',
+        appStore: 'Download in de App Store', playStore: 'Ontdek het op Google Play', soon: 'Binnenkort in de App Store en op Google Play.',
+        privacy: 'Privacy', support: 'Ondersteuning',
+        f: { americano: 'Americano', mixedAmericano: 'Mixed Americano', teamAmericano: 'Team-Americano', mexicano: 'Mexicano',
+             kingOfTheCourt: 'King of the Court', singlesRoundRobin: 'Enkel round robin' } },
+  sv: { round: 'Omgång {n}', roundOf: 'Omgång {x} av {y}', now: 'Nu', done: 'Spelad', next: 'Nästa', rounds: 'Omgångar',
+        standings: 'Tabell', sitting: 'Vilar', updated: 'Läge {t}',
+        refresh: 'Resultaten ändras under spelet. Skanna arrangörens QR-kod igen för att se det senaste.',
+        find: 'Hitta dig själv', everyone: 'Visa alla', yourNext: 'Din nästa match: {r}, {c}',
+        youSit: 'Du vilar: {r}.', youDone: 'Du har inga fler matcher i det här läget.', finished: 'Avslutad',
+        winner: 'Vinnare', P: 'S', W: 'V', D: '+/-', Pts: 'P', left: 'gick',
+        olderHidden: 'Tidigare omgångar finns inte i den här koden. Deras resultat räknas i tabellen.',
+        laterHidden: 'Senare omgångar finns inte i den här koden.',
+        dynamic: 'Nästa omgång lottas när alla resultat är inlagda.',
+        broken: 'Länken är ofullständig. Be arrangören att dela den igen.',
+        oldBrowser: 'Din webbläsare kan inte öppna länken. Uppdatera den eller prova en annan.',
+        madeWith: 'Skapad med RallyMix', tagline: 'Gratis app för rättvisa Americano, Mexicano och alla-mot-alla.',
+        heroBody: 'Rättvisa scheman för Americano, Mexicano och alla-mot-alla i padel, pickleball och tennis. Inget konto.',
+        appStore: 'Hämta i App Store', playStore: 'Hämta på Google Play', soon: 'Snart i App Store och på Google Play.',
+        privacy: 'Integritet', support: 'Support',
+        f: { americano: 'Americano', mixedAmericano: 'Mixed Americano', teamAmericano: 'Lag-Americano', mexicano: 'Mexicano',
+             kingOfTheCourt: 'King of the Court', singlesRoundRobin: 'Singel alla mot alla' } },
+  da: { round: 'Runde {n}', roundOf: 'Runde {x} af {y}', now: 'Nu', done: 'Spillet', next: 'Næste', rounds: 'Runder',
+        standings: 'Stilling', sitting: 'Sidder over', updated: 'Status {t}',
+        refresh: 'Resultaterne ændrer sig under spillet. Scan arrangørens QR-kode igen for at se det nyeste.',
+        find: 'Find dig selv', everyone: 'Vis alle', yourNext: 'Din næste kamp: {r}, {c}',
+        youSit: 'Du sidder over: {r}.', youDone: 'Du har ikke flere kampe i denne status.', finished: 'Afsluttet',
+        winner: 'Vinder', P: 'K', W: 'V', D: '+/-', Pts: 'P', left: 'gået',
+        olderHidden: 'Tidligere runder er ikke med i denne kode. Deres resultater tæller i stillingen.',
+        laterHidden: 'Senere runder er ikke med i denne kode.',
+        dynamic: 'Næste runde trækkes, når alle resultater er indtastet.',
+        broken: 'Linket er ufuldstændigt. Bed arrangøren om at dele det igen.',
+        oldBrowser: 'Din browser kan ikke åbne linket. Opdater den eller prøv en anden.',
+        madeWith: 'Lavet med RallyMix', tagline: 'Gratis app til fair Americano, Mexicano og alle-mod-alle.',
+        heroBody: 'Fair kampprogram til Americano, Mexicano og alle-mod-alle i padel, pickleball og tennis. Ingen konto.',
+        appStore: 'Hent i App Store', playStore: 'Hent på Google Play', soon: 'Snart i App Store og på Google Play.',
+        privacy: 'Privatliv', support: 'Support',
+        f: { americano: 'Americano', mixedAmericano: 'Mixed Americano', teamAmericano: 'Hold-Americano', mexicano: 'Mexicano',
+             kingOfTheCourt: 'King of the Court', singlesRoundRobin: 'Single alle mod alle' } },
+  nb: { round: 'Runde {n}', roundOf: 'Runde {x} av {y}', now: 'Nå', done: 'Spilt', next: 'Neste', rounds: 'Runder',
+        standings: 'Tabell', sitting: 'Står over', updated: 'Status {t}',
+        refresh: 'Resultatene endrer seg underveis. Skann arrangørens QR-kode på nytt for å se det siste.',
+        find: 'Finn deg selv', everyone: 'Vis alle', yourNext: 'Din neste kamp: {r}, {c}',
+        youSit: 'Du står over: {r}.', youDone: 'Du har ingen flere kamper i denne statusen.', finished: 'Ferdig',
+        winner: 'Vinner', P: 'K', W: 'V', D: '+/-', Pts: 'P', left: 'gått',
+        olderHidden: 'Tidligere runder er ikke med i denne koden. Resultatene teller i tabellen.',
+        laterHidden: 'Senere runder er ikke med i denne koden.',
+        dynamic: 'Neste runde trekkes når alle resultater er lagt inn.',
+        broken: 'Lenken er ufullstendig. Be arrangøren dele den på nytt.',
+        oldBrowser: 'Nettleseren din kan ikke åpne lenken. Oppdater den eller prøv en annen.',
+        madeWith: 'Laget med RallyMix', tagline: 'Gratis app for rettferdige Americano, Mexicano og alle-mot-alle.',
+        heroBody: 'Rettferdige kampoppsett for Americano, Mexicano og alle-mot-alle i padel, pickleball og tennis. Ingen konto.',
+        appStore: 'Last ned i App Store', playStore: 'Last ned på Google Play', soon: 'Snart i App Store og på Google Play.',
+        privacy: 'Personvern', support: 'Støtte',
+        f: { americano: 'Americano', mixedAmericano: 'Mixed Americano', teamAmericano: 'Lag-Americano', mexicano: 'Mexicano',
+             kingOfTheCourt: 'King of the Court', singlesRoundRobin: 'Single alle mot alle' } },
+  fi: { round: 'Kierros {n}', roundOf: 'Kierros {x}/{y}', now: 'Nyt', done: 'Pelattu', next: 'Seuraava', rounds: 'Kierrokset',
+        standings: 'Sarjataulukko', sitting: 'Tauolla', updated: 'Tilanne {t}',
+        refresh: 'Tulokset muuttuvat pelin aikana. Skannaa järjestäjän QR-koodi uudelleen nähdäksesi uusimman tilanteen.',
+        find: 'Etsi itsesi', everyone: 'Näytä kaikki', yourNext: 'Seuraava ottelusi: {r}, {c}',
+        youSit: 'Olet tauolla: {r}.', youDone: 'Sinulla ei ole enää otteluita tässä tilanteessa.', finished: 'Päättynyt',
+        winner: 'Voittaja', P: 'O', W: 'V', D: '+/-', Pts: 'P', left: 'poistui',
+        olderHidden: 'Aiemmat kierrokset eivät ole tässä koodissa. Niiden tulokset näkyvät taulukossa.',
+        laterHidden: 'Myöhemmät kierrokset eivät ole tässä koodissa.',
+        dynamic: 'Seuraava kierros arvotaan, kun kaikki tulokset on syötetty.',
+        broken: 'Linkki on puutteellinen. Pyydä järjestäjää jakamaan se uudelleen.',
+        oldBrowser: 'Selaimesi ei pysty avaamaan linkkiä. Päivitä se tai kokeile toista selainta.',
+        madeWith: 'Tehty RallyMixillä', tagline: 'Ilmainen sovellus reiluihin Americano-, Mexicano- ja kaikki vastaan kaikki -turnauksiin.',
+        heroBody: 'Reilut ottelulistat Americanoon, Mexicanoon ja kaikki vastaan kaikki -peleihin: padel, pickleball ja tennis. Ei tiliä.',
+        appStore: 'Lataa App Storesta', playStore: 'Lataa Google Playsta', soon: 'Pian App Storessa ja Google Playssa.',
+        privacy: 'Tietosuoja', support: 'Tuki',
+        f: { americano: 'Americano', mixedAmericano: 'Mixed Americano', teamAmericano: 'Joukkue-Americano', mexicano: 'Mexicano',
+             kingOfTheCourt: 'King of the Court', singlesRoundRobin: 'Kaksinpelit kaikki vastaan kaikki' } },
+  pl: { round: 'Runda {n}', roundOf: 'Runda {x} z {y}', now: 'Teraz', done: 'Rozegrana', next: 'Następna', rounds: 'Rundy',
+        standings: 'Tabela', sitting: 'Pauzują', updated: 'Stan z {t}',
+        refresh: 'Wyniki zmieniają się w trakcie gry. Zeskanuj ponownie kod QR organizatora, aby zobaczyć najnowsze.',
+        find: 'Znajdź siebie', everyone: 'Pokaż wszystkich', yourNext: 'Twój następny mecz: {r}, {c}',
+        youSit: 'Pauzujesz: {r}.', youDone: 'W tym stanie nie masz już meczów.', finished: 'Zakończony',
+        winner: 'Zwycięzca', P: 'M', W: 'Z', D: '+/-', Pts: 'Pkt', left: 'odszedł',
+        olderHidden: 'Wcześniejszych rund nie ma w tym kodzie. Ich wyniki są w tabeli.',
+        laterHidden: 'Późniejszych rund nie ma w tym kodzie.',
+        dynamic: 'Następna runda zostanie wylosowana, gdy wszystkie wyniki będą wpisane.',
+        broken: 'Ten link jest niepełny. Poproś organizatora, by udostępnił go ponownie.',
+        oldBrowser: 'Twoja przeglądarka nie otworzy tego linku. Zaktualizuj ją lub użyj innej.',
+        madeWith: 'Stworzone w RallyMix', tagline: 'Darmowa aplikacja do uczciwych turniejów Americano, Mexicano i każdy z każdym.',
+        heroBody: 'Uczciwe rozpiski Americano, Mexicano i każdy z każdym dla padla, pickleballa i tenisa. Bez rejestracji.',
+        appStore: 'Pobierz z App Store', playStore: 'Pobierz z Google Play', soon: 'Wkrótce w App Store i Google Play.',
+        privacy: 'Prywatność', support: 'Pomoc',
+        f: { americano: 'Americano', mixedAmericano: 'Americano mikst', teamAmericano: 'Americano drużynowe', mexicano: 'Mexicano',
+             kingOfTheCourt: 'Król kortu', singlesRoundRobin: 'Singiel każdy z każdym' } },
+};
+const SPORT = { padel: '🎾', pickleball: '🥒', tennis: '🎾', badminton: '🏸', tableTennis: '🏓', other: '🏆' };
+
+const lang = (() => {
+  for (const l of navigator.languages || [navigator.language || 'en']) {
+    const code = l.toLowerCase().split('-')[0];
+    if (T[code]) return code;
+    if (code === 'no' || code === 'nn') return 'nb';
+  }
+  return 'en';
+})();
+document.documentElement.lang = lang;
+const t = T[lang];
+const fmt = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function decode(fragment) {
+  let s = fragment.replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  const bin = atob(s);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return JSON.parse(await new Response(stream).text());
+}
+
+const app = document.getElementById('app');
+let data = null;
+let me = -1;
+let tab = 'rounds';
+
+function one(i) {
+  const n = esc(data.p[i] ?? '?');
+  return i === me ? `<span class="me-name">${n}</span>` : n;
+}
+const names = (ids) => ids.map(one).join(' &amp; ');
+// Players sitting out; fixed pairs stay together.
+function byes(ids) {
+  const out = [];
+  const used = new Set();
+  for (const pair of data.tm || []) {
+    if (pair.length && pair.every((i) => ids.includes(i))) {
+      out.push(names(pair));
+      pair.forEach((i) => used.add(i));
+    }
+  }
+  for (const i of ids) if (!used.has(i)) out.push(one(i));
+  return out.join(', ');
+}
+const courtName = (c) => esc(data.c[c] ?? '#' + (c + 1));
+const roundLabel = (n) => fmt(t.round, { n });
+const isDone = (round) => round[0].length > 0 && round[0].every((m) => m.length >= 5);
+
+function render() {
+  const d = data;
+  const rounds = d.r;
+  const total = d.f === 'mexicano' || d.f === 'kingOfTheCourt' ? Math.max(d.pr, d.rn) : d.rn;
+  let current = rounds.findIndex((r) => !isDone(r));
+  const doneCount = (current === -1 ? d.r0 + rounds.length : d.r0 + current);
+  const at = new Date(d.at * 60000);
+  const time = at.toLocaleString(lang, { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' });
+  const status = d.fin ? t.finished : fmt(t.roundOf, { x: Math.min(doneCount + 1, total), y: total });
+
+  let h = `<header><div class="sub">${SPORT[d.s] || '🏆'} ${esc(t.f[d.f] || d.f)}</div>
+    <h1>${esc(d.n)}</h1><div class="sub">${esc(status)} · ${esc(fmt(t.updated, { t: time }))}</div></header>`;
+
+  // Who am I?
+  const opts = d.p.map((n, i) => `<option value="${i}"${i === me ? ' selected' : ''}>${esc(n)}</option>`)
+    .sort((a, b) => a.replace(/<[^>]+>/g, '').localeCompare(b.replace(/<[^>]+>/g, ''), lang)).join('');
+  h += `<label class="find" for="me">${esc(t.find)}</label><select id="me"><option value="-1">${esc(t.everyone)}</option>${opts}</select>`;
+  if (me >= 0 && !d.fin) h += `<div class="card next">${nextFor(me)}</div>`;
+
+  h += `<div class="tabs" role="tablist">
+    <button role="tab" data-tab="rounds" aria-selected="${tab === 'rounds'}">${esc(t.rounds)}</button>
+    <button role="tab" data-tab="standings" aria-selected="${tab === 'standings'}">${esc(t.standings)}</button></div>`;
+
+  if (tab === 'rounds') {
+    if (d.r0 > 0) h += `<p class="note">${esc(t.olderHidden)}</p>`;
+    rounds.forEach((r, k) => {
+      const done = isDone(r);
+      const now = k === current && !d.fin;
+      const badge = now ? `<span class="pill">${esc(t.now)}</span>`
+        : done ? `<span class="pill done">${esc(t.done)}</span>` : '';
+      h += `<section class="card${now ? ' now' : ''}" id="round-${k}"><h2><span>${esc(roundLabel(d.r0 + k + 1))}</span>${badge}</h2>`;
+      for (const m of r[0]) {
+        const scored = m.length >= 5;
+        const mine = me >= 0 && (m[1].includes(me) || m[2].includes(me));
+        const aWin = scored && m[3] > m[4], bWin = scored && m[4] > m[3];
+        h += `<div class="match${mine ? ' mine' : ''}"><div class="court">${courtName(m[0])}</div>
+          <div><div class="${aWin ? 'win' : ''}">${names(m[1])}</div><div class="${bWin ? 'win' : ''}">${names(m[2])}</div></div>
+          <div class="score${scored ? '' : ' empty'}">${scored ? `${m[3]}<br>${m[4]}` : '–<br>–'}</div></div>`;
+      }
+      if (r[1].length) h += `<div class="byes">${esc(t.sitting)}: ${byes(r[1])}</div>`;
+      h += `</section>`;
+    });
+    if (d.r0 + rounds.length < d.rn) h += `<p class="note">${esc(t.laterHidden)}</p>`;
+    const dynamic = d.f === 'mexicano' || d.f === 'kingOfTheCourt';
+    if (dynamic && !d.fin && d.rn < d.pr) h += `<p class="note">${esc(t.dynamic)}</p>`;
+  } else {
+    const st = d.st;
+    if (d.fin && st.length) {
+      const winners = st.filter((row) => row[0] === 1).map((row) => names(row[1])).join(', ');
+      h += `<div class="card winner">🏆 ${esc(t.winner)}: ${winners}</div>`;
+    }
+    h += `<div class="card"><table><thead><tr><th>#</th><th></th><th>${esc(t.P)}</th><th>${esc(t.W)}</th><th>${esc(t.D)}</th><th>${esc(t.Pts)}</th></tr></thead><tbody>`;
+    for (const row of st) {
+      const [place, ids, played, won, , , diff, pts, gone] = row;
+      const medal = { 1: '🥇', 2: '🥈', 3: '🥉' }[place] || place;
+      const mine = me >= 0 && ids.includes(me);
+      h += `<tr class="${mine ? 'mine' : ''}${gone === 0 ? ' left' : ''}"><td>${medal}</td><td>${names(ids)}${gone === 0 ? ` <small>(${esc(t.left)})</small>` : ''}</td>
+        <td>${played}</td><td>${won}</td><td>${diff > 0 ? '+' + diff : diff}</td><td><b>${pts}</b></td></tr>`;
+    }
+    h += `</tbody></table></div>`;
+  }
+  if (!d.fin) h += `<p class="note">${esc(t.refresh)}</p>`;
+  h += footer();
+  app.innerHTML = h;
+
+  document.getElementById('me').addEventListener('change', (e) => {
+    me = Number(e.target.value);
+    try { localStorage.setItem(storeKey(), String(me)); } catch (_) {}
+    render();
+  });
+  for (const b of app.querySelectorAll('.tabs button')) {
+    b.addEventListener('click', () => { tab = b.dataset.tab; render(); });
+  }
+}
+
+function nextFor(p) {
+  const d = data;
+  for (let k = 0; k < d.r.length; k++) {
+    const r = d.r[k];
+    if (isDone(r)) continue;
+    const m = r[0].find((x) => x[1].includes(p) || x[2].includes(p));
+    if (m && m.length < 5) {
+      return esc(fmt(t.yourNext, { r: roundLabel(d.r0 + k + 1), c: data.c[m[0]] ?? '#' + (m[0] + 1) }))
+        + `<div class="sub">${names(m[1])} – ${names(m[2])}</div>`;
+    }
+    if (r[1].includes(p)) return esc(fmt(t.youSit, { r: roundLabel(d.r0 + k + 1) }));
+  }
+  return esc(t.youDone);
+}
+
+function footer() {
+  const links = [];
+  if (APP_STORE_URL) links.push(`<a class="btn" href="${APP_STORE_URL}">${esc(t.appStore)}</a>`);
+  if (PLAY_STORE_URL) links.push(`<a class="btn ghost" href="${PLAY_STORE_URL}">${esc(t.playStore)}</a>`);
+  return `<footer><div><a href="./">${esc(t.madeWith)}</a></div><div>${esc(t.tagline)}</div>
+    ${links.length ? `<div style="margin-top:10px">${links.join('')}</div>` : ''}
+    <div style="margin-top:12px"><a href="privacy.html">${esc(t.privacy)}</a> · <a href="support.html">${esc(t.support)}</a></div></footer>`;
+}
+
+function landing() {
+  const links = [];
+  if (APP_STORE_URL) links.push(`<a class="btn" href="${APP_STORE_URL}">${esc(t.appStore)}</a>`);
+  if (PLAY_STORE_URL) links.push(`<a class="btn ghost" href="${PLAY_STORE_URL}">${esc(t.playStore)}</a>`);
+  app.innerHTML = `<section class="hero"><img src="icon-192.png" alt=""><h1>RallyMix</h1><p>${esc(t.heroBody)}</p>
+    ${links.length ? links.join('') : `<p>${esc(t.soon)}</p>`}
+    <p style="margin-top:28px"><a href="privacy.html">${esc(t.privacy)}</a> · <a href="support.html">${esc(t.support)}</a></p></section>`;
+}
+
+function storeKey() { return 'rallymix-me:' + data.n + ':' + data.p.join('|').slice(0, 200); }
+
+async function start() {
+  document.title = 'RallyMix';
+  const hash = location.hash.slice(1);
+  if (!hash) return landing();
+  if (typeof DecompressionStream === 'undefined') {
+    app.innerHTML = `<p class="card">${esc(t.oldBrowser)}</p>`;
+    return;
+  }
+  try {
+    data = await decode(hash);
+    if (!data || data.v !== 1) throw new Error('version');
+  } catch (e) {
+    app.innerHTML = `<div class="card">${esc(t.broken)}</div>` + footer();
+    return;
+  }
+  document.title = data.n + ' · RallyMix';
+  try { me = Number(localStorage.getItem(storeKey()) ?? -1); } catch (_) {}
+  if (!(me >= 0 && me < data.p.length)) me = -1;
+  render();
+  const now = document.querySelector('.card.now');
+  if (now && now.getBoundingClientRect().top > innerHeight * 0.6) now.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
+window.addEventListener('hashchange', start);
+start();
+</script>
+</body>
+</html>
