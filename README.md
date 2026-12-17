@@ -19,6 +19,7 @@ buttondeck/
   privacy.html
   support.html
   icon-192.png
+beepwise/             stejně jako buttondeck (zásady zmiňují Apple Zdraví)
 _template/            šablona pro další appku (na webu se nezveřejní)
 ```
 
@@ -28,6 +29,7 @@ _template/            šablona pro další appku (na webu se nezveřejní)
 |---|---|---|---|
 | RallyMix | https://jakubkubesa.github.io/AppsDevelopment/rallymix/privacy.html | https://jakubkubesa.github.io/AppsDevelopment/rallymix/support.html | https://jakubkubesa.github.io/AppsDevelopment/rallymix/ |
 | ButtonDeck | https://jakubkubesa.github.io/AppsDevelopment/buttondeck/privacy.html | https://jakubkubesa.github.io/AppsDevelopment/buttondeck/support.html | https://jakubkubesa.github.io/AppsDevelopment/buttondeck/ |
+| Beepwise | https://jakubkubesa.github.io/AppsDevelopment/beepwise/privacy.html | https://jakubkubesa.github.io/AppsDevelopment/beepwise/support.html | https://jakubkubesa.github.io/AppsDevelopment/beepwise/ |
 
 Kontaktní e-mail na všech stránkách: `jkubesa.pracovni@gmail.com`.
 
