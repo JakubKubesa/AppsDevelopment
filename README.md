@@ -20,6 +20,7 @@ buttondeck/
   support.html
   icon-192.png
 beepwise/             stejně jako buttondeck (zásady zmiňují Apple Zdraví)
+barometer/            Barometric Pressure Alerts: stejně, zásady a podpora i japonsky (Apple Zdraví, poloha)
 _template/            šablona pro další appku (na webu se nezveřejní)
 ```
 
@@ -30,6 +31,7 @@ _template/            šablona pro další appku (na webu se nezveřejní)
 | RallyMix | https://jakubkubesa.github.io/AppsDevelopment/rallymix/privacy.html | https://jakubkubesa.github.io/AppsDevelopment/rallymix/support.html | https://jakubkubesa.github.io/AppsDevelopment/rallymix/ |
 | ButtonDeck | https://jakubkubesa.github.io/AppsDevelopment/buttondeck/privacy.html | https://jakubkubesa.github.io/AppsDevelopment/buttondeck/support.html | https://jakubkubesa.github.io/AppsDevelopment/buttondeck/ |
 | Beepwise | https://jakubkubesa.github.io/AppsDevelopment/beepwise/privacy.html | https://jakubkubesa.github.io/AppsDevelopment/beepwise/support.html | https://jakubkubesa.github.io/AppsDevelopment/beepwise/ |
+| Barometric Pressure Alerts | https://jakubkubesa.github.io/AppsDevelopment/barometer/privacy.html | https://jakubkubesa.github.io/AppsDevelopment/barometer/support.html | https://jakubkubesa.github.io/AppsDevelopment/barometer/ |
 
 Kontaktní e-mail na všech stránkách: `jkubesa.pracovni@gmail.com`.
 
